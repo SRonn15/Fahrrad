@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>🚴 Fahrrad Rechner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #050d1a;
+      --surface:  #0b1829;
+      --surface2: #0f2038;
+      --border:   #1a3a5c;
+      --accent:   #3b9eff;
+      --accent2:  #7cc4ff;
+      --text:     #e8f2ff;
+      --muted:    #4d7aab;
+      --input-bg: #091524;
+      --active-bg:#0d2444;
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+      padding: env(safe-area-inset-top, 24px) 18px env(safe-area-inset-bottom, 24px);
+      gap: 12px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0 4px;
+    }
+    .bike-icon { font-size: 2rem; }
+    h1 {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--accent2);
+      letter-spacing: -0.01em;
+    }
+
+    .mode-toggle {
+      display: flex;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .mode-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      border-radius: 10px;
+      color: var(--muted);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      padding: 10px 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      -webkit-tap-highlight-color: transparent;
+      line-height: 1.35;
+      text-align: center;
+    }
+    .mode-btn.active {
+      background: var(--active-bg);
+      color: var(--accent2);
+      border: 1px solid var(--border);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px 18px;
+    }
+
+    .field { margin-bottom: 18px; }
+    .field:last-child { margin-bottom: 0; }
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="number"], input[type="time"] {
+      flex: 1;
+      background: var(--input-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 2rem;
+      font-weight: 700;
+      padding: 14px 16px;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+      transition: border-color 0.2s, background 0.2s;
+      min-width: 0;
+    }
+    input[type="number"]:focus, input[type="time"]:focus {
+      border-color: var(--accent);
+      background: #0d1f38;
+    }
+    input[type="number"]::placeholder { color: var(--muted); }
+    input[type="time"]::-webkit-datetime-edit { color: var(--text); }
+
+    .unit {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      min-width: 38px;
+    }
+
+    .stepper {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .stepper button {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--accent);
+      font-size: 1.1rem;
+      width: 42px;
+      height: 36px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      font-weight: 700;
+    }
+    .stepper button:active { background: var(--accent); color: var(--bg); }
+
+    .result-card {
+      background: linear-gradient(160deg, #0d2444 0%, #060f1e 100%);
+      border: 1.5px solid var(--accent);
+      border-radius: 18px;
+      padding: 24px 18px 20px;
+      text-align: center;
+      transition: opacity 0.3s, border-color 0.3s;
+    }
+    .result-card.empty {
+      opacity: 0.4;
+      border-color: var(--border);
+    }
+
+    .result-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .result-big {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 4.5rem;
+      font-weight: 700;
+      color: var(--accent2);
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .result-big.placeholder {
+      font-size: 2.2rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .result-unit {
+      font-size: 1rem;
+      color: var(--muted);
+      margin-top: 4px;
+      font-weight: 500;
+    }
+    .result-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    .result-sub strong { color: var(--accent2); font-weight: 600; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 10px;
+      text-align: center;
+    }
+    .stat-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--accent2);
+      display: block;
+      line-height: 1.2;
+    }
+    .stat-lbl {
+      font-size: 0.6rem;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 4px;
+      display: block;
+    }
+
+    .btn-reset {
+      width: 100%;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      color: var(--muted);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      padding: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-reset:active { border-color: var(--accent); color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <span class="bike-icon">🚴</span>
+    <h1>Fahrrad Rechner</h1>
+  </header>
+
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="btn-mode-arrival" onclick="setMode('arrival')">
+      Ankunftszeit<br>berechnen
+    </button>
+    <button class="mode-btn" id="btn-mode-speed" onclick="setMode('speed')">
+      Geschwindigkeit<br>berechnen
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="field">
+      <label>🕐 Startzeit</label>
+      <div class="input-row">
+        <input type="time" id="startzeit" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label>📍 Distanz</label>
+      <div class="input-row">
+        <input type="number" id="distanz" placeholder="0" min="0" step="1" inputmode="decimal" />
+        <span class="unit">km</span>
+        <div class="stepper">
+          <button onclick="step('distanz', 5)">+</button>
+          <button onclick="step('distanz', -5)">−</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="field" id="field-speed">
+      <label>⚡ Ø Geschwindigkeit</label>
+      <div class="input-row">
+        <input type="number" id="speed" placeholder="0" min="0.1" step="0.1" inputmode="decimal" />
+        <span class="unit">km/h</span>
+        <div class="stepper">
+          <button onclick="step('speed', 0.1)">+</button>
+          <button onclick="step('speed', -0.1)">−</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="field" id="field-arrival" style="display:none">
+      <label>🏁 Ankunftszeit</label>
+      <div class="input-row">
+        <input type="time" id="ankunft" />
+      </div>
+    </div>
+  </div>
+
+  <div class="result-card empty" id="result-card">
+    <div class="result-label" id="result-label">Ankunft um</div>
+    <div class="result-big placeholder" id="result-big">—:—</div>
+    <div class="result-unit" id="result-unit"></div>
+    <div class="result-sub" id="result-sub">Bitte alle Felder ausfüllen</div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <span class="stat-val" id="stat-dauer">—</span>
+      <span class="stat-lbl">Dauer</span>
+    </div>
+    <div class="stat">
+      <span class="stat-val" id="stat-dist">—</span>
+      <span class="stat-lbl">Distanz</span>
+    </div>
+    <div class="stat">
+      <span class="stat-val" id="stat-speed">—</span>
+      <span class="stat-lbl">Ø km/h</span>
+    </div>
+  </div>
+
+  <button class="btn-reset" onclick="reset()">↺  Zurücksetzen</button>
+
+  <script>
+    let mode = 'arrival';
+
+    function nowTime() {
+      const n = new Date();
+      return String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0');
+    }
+
+    // Load saved values from localStorage
+    var savedDist  = localStorage.getItem('fahrrad_distanz');
+    var savedSpeed = localStorage.getItem('fahrrad_speed');
+    document.getElementById('distanz').value = savedDist  ? savedDist  : '';
+    document.getElementById('speed').value   = savedSpeed ? savedSpeed : '20';
+    document.getElementById('startzeit').value = nowTime();
+
+    function saveToStorage() {
+      var d = document.getElementById('distanz').value;
+      var s = document.getElementById('speed').value;
+      if (d) localStorage.setItem('fahrrad_distanz', d);
+      if (s) localStorage.setItem('fahrrad_speed',   s);
+    }
+
+    function nowTime() {
+      const n = new Date();
+      return String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0');
+    }
+    document.getElementById('startzeit').value = nowTime();
+
+    function setMode(m) {
+      mode = m;
+      document.getElementById('btn-mode-arrival').classList.toggle('active', m === 'arrival');
+      document.getElementById('btn-mode-speed').classList.toggle('active', m === 'speed');
+      document.getElementById('field-speed').style.display   = m === 'arrival' ? '' : 'none';
+      document.getElementById('field-arrival').style.display = m === 'speed'   ? '' : 'none';
+      calculate();
+    }
+
+    function step(id, delta) {
+      const el = document.getElementById(id);
+      var newVal = Math.max(0, (parseFloat(el.value) || 0) + delta);
+      el.value = id === 'speed' ? Math.round(newVal * 10) / 10 : newVal;
+      saveToStorage();
+      calculate();
+    }
+
+    function parseTime(val) {
+      if (!val) return null;
+      const parts = val.split(':').map(Number);
+      return parts[0] * 60 + parts[1];
+    }
+
+    function formatTime(totalMin) {
+      const h = Math.floor(totalMin / 60) % 24;
+      const m = Math.round(totalMin % 60) % 60;
+      return String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0');
+    }
+
+    function formatDuration(min) {
+      const h = Math.floor(min / 60);
+      const m = Math.round(min % 60);
+      if (h === 0) return m + ' min';
+      if (m === 0) return h + ' h';
+      return h + 'h ' + m + 'min';
+    }
+
+    function setEmpty(msg) {
+      document.getElementById('result-card').classList.add('empty');
+      const big = document.getElementById('result-big');
+      big.className = 'result-big placeholder';
+      big.textContent = '—';
+      document.getElementById('result-unit').textContent = '';
+      document.getElementById('result-sub').textContent = msg;
+      document.getElementById('stat-dauer').textContent = '—';
+      document.getElementById('stat-dist').textContent = '—';
+      document.getElementById('stat-speed').textContent = '—';
+    }
+
+    function calculate() {
+      const startMin = parseTime(document.getElementById('startzeit').value);
+      const dist     = parseFloat(document.getElementById('distanz').value);
+
+      if (mode === 'arrival') {
+        document.getElementById('result-label').textContent = 'Ankunft um';
+        const speed = parseFloat(document.getElementById('speed').value);
+        if (!dist || !speed || dist <= 0 || speed <= 0 || startMin === null) {
+          setEmpty('Bitte Distanz & Geschwindigkeit eingeben'); return;
+        }
+        const durMin  = (dist / speed) * 60;
+        const arrMin  = startMin + durMin;
+        const nextDay = arrMin >= 1440;
+        const durStr  = formatDuration(durMin);
+
+        document.getElementById('result-card').classList.remove('empty');
+        const big = document.getElementById('result-big');
+        big.className = 'result-big';
+        big.textContent = formatTime(arrMin);
+        document.getElementById('result-unit').textContent = nextDay ? '+1 Tag' : '';
+        document.getElementById('result-sub').innerHTML = 'Fahrtdauer: <strong>' + durStr + '</strong>';
+        document.getElementById('stat-dauer').textContent = durStr;
+        document.getElementById('stat-dist').textContent  = dist + ' km';
+        document.getElementById('stat-speed').textContent = speed + ' km/h';
+
+      } else {
+        document.getElementById('result-label').textContent = 'Benötigte Ø-Geschwindigkeit';
+        const arrMin = parseTime(document.getElementById('ankunft').value);
+        if (!dist || dist <= 0 || startMin === null || arrMin === null) {
+          setEmpty('Bitte Distanz & Ankunftszeit eingeben'); return;
+        }
+        let durMin = arrMin - startMin;
+        if (durMin <= 0) durMin += 1440;
+        if (durMin <= 0) { setEmpty('Ankunftszeit muss nach Startzeit liegen'); return; }
+
+        const speed  = dist / (durMin / 60);
+        const durStr = formatDuration(durMin);
+
+        document.getElementById('result-card').classList.remove('empty');
+        const big = document.getElementById('result-big');
+        big.className = 'result-big';
+        big.textContent = speed.toFixed(1);
+        document.getElementById('result-unit').textContent = 'km/h';
+        document.getElementById('result-sub').innerHTML = 'Fahrtdauer: <strong>' + durStr + '</strong>';
+        document.getElementById('stat-dauer').textContent = durStr;
+        document.getElementById('stat-dist').textContent  = dist + ' km';
+        document.getElementById('stat-speed').textContent = speed.toFixed(1) + ' km/h';
+      }
+    }
+
+    function reset() {
+      document.getElementById('distanz').value = '';
+      document.getElementById('speed').value   = '';
+      document.getElementById('ankunft').value  = '';
+      document.getElementById('startzeit').value = nowTime();
+      calculate();
+    }
+
+    ['distanz','speed','startzeit','ankunft'].forEach(function(id) {
+      document.getElementById(id).addEventListener('input', function(){ saveToStorage(); calculate(); });
+      document.getElementById(id).addEventListener('change', function(){ saveToStorage(); calculate(); });
+    });
+
+    calculate();
+  </script>
+</body>
+</html>
